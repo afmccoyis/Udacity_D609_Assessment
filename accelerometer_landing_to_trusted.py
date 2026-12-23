@@ -1,0 +1,51 @@
+import sys
+from awsglue.transforms import *
+from awsglue.utils import getResolvedOptions
+from pyspark.context import SparkContext
+from awsglue.context import GlueContext
+from awsglue.job import Job
+from awsgluedq.transforms import EvaluateDataQuality
+from awsglue import DynamicFrame
+
+def sparkSqlQuery(glueContext, query, mapping, transformation_ctx) -> DynamicFrame:
+    for alias, frame in mapping.items():
+        frame.toDF().createOrReplaceTempView(alias)
+    result = spark.sql(query)
+    return DynamicFrame.fromDF(result, glueContext, transformation_ctx)
+args = getResolvedOptions(sys.argv, ['JOB_NAME'])
+sc = SparkContext()
+glueContext = GlueContext(sc)
+spark = glueContext.spark_session
+job = Job(glueContext)
+job.init(args['JOB_NAME'], args)
+
+# Default ruleset used by all target nodes with data quality enabled
+DEFAULT_DATA_QUALITY_RULESET = """
+    Rules = [
+        ColumnCount > 0
+    ]
+"""
+
+# Script generated for node Accelerometer Landing
+AccelerometerLanding_node1798064654550 = glueContext.create_dynamic_frame.from_catalog(database="database-aty-udacity", table_name="accelerometer_landing", transformation_ctx="AccelerometerLanding_node1798064654550")
+
+# Script generated for node Customer Trusted
+CustomerTrusted_node1798064657467 = glueContext.create_dynamic_frame.from_catalog(database="database-aty-udacity", table_name="customer_trusted", transformation_ctx="CustomerTrusted_node1798064657467")
+
+# Script generated for node Filter Accelerometer Trusted Data
+FilterAccelerometerTrustedData_node1798064688056 = Join.apply(frame1=CustomerTrusted_node1798064657467, frame2=AccelerometerLanding_node1798064654550, keys1=["email"], keys2=["user"], transformation_ctx="FilterAccelerometerTrustedData_node1798064688056")
+
+# Script generated for node Drop Customer Fields
+SqlQuery613 = '''
+select user, timestamp, x, y, z from myDataSource;
+
+'''
+DropCustomerFields_node1798064703510 = sparkSqlQuery(glueContext, query = SqlQuery613, mapping = {"myDataSource":FilterAccelerometerTrustedData_node1798064688056}, transformation_ctx = "DropCustomerFields_node1798064703510")
+
+# Script generated for node Accelerometer Trusted
+EvaluateDataQuality().process_rows(frame=DropCustomerFields_node1798064703510, ruleset=DEFAULT_DATA_QUALITY_RULESET, publishing_options={"dataQualityEvaluationContext": "EvaluateDataQuality_node1798064264743", "enableDataQualityResultsPublishing": True}, additional_options={"dataQualityResultsPublishing.strategy": "BEST_EFFORT", "observations.scope": "ALL"})
+AccelerometerTrusted_node1798065379786 = glueContext.getSink(path="s3://aty-udacity/accelerometer/trusted/", connection_type="s3", updateBehavior="UPDATE_IN_DATABASE", partitionKeys=[], enableUpdateCatalog=True, transformation_ctx="AccelerometerTrusted_node1798065379786")
+AccelerometerTrusted_node1798065379786.setCatalogInfo(catalogDatabase="database-aty-udacity",catalogTableName="accelerometer_trusted")
+AccelerometerTrusted_node1798065379786.setFormat("glueparquet", compression="snappy")
+AccelerometerTrusted_node1798065379786.writeFrame(DropCustomerFields_node1798064703510)
+job.commit()
