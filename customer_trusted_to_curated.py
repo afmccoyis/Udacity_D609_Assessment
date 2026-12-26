@@ -26,21 +26,21 @@ DEFAULT_DATA_QUALITY_RULESET = """
     ]
 """
 
-# Script generated for node Accelerometer Landing
-AccelerometerLanding_node1798064654550 = glueContext.create_dynamic_frame.from_catalog(database="database-aty-udacity", table_name="accelerometer_landing", transformation_ctx="AccelerometerLanding_node1798064654550")
+# Script generated for node Accelerometer Trusted
+AccelerometerTrusted_node1798064654550 = glueContext.create_dynamic_frame.from_catalog(database="database-aty-udacity", table_name="accelerometer_trusted", transformation_ctx="AccelerometerTrusted_node1798064654550")
 
 # Script generated for node Customer Trusted
 CustomerTrusted_node1798064657467 = glueContext.create_dynamic_frame.from_catalog(database="database-aty-udacity", table_name="customer_trusted", transformation_ctx="CustomerTrusted_node1798064657467")
 
 # Script generated for node Filter Accelerometer Trusted Data
-FilterAccelerometerTrustedData_node1798064688056 = Join.apply(frame1=CustomerTrusted_node1798064657467, frame2=AccelerometerLanding_node1798064654550, keys1=["email"], keys2=["user"], transformation_ctx="FilterAccelerometerTrustedData_node1798064688056")
+FilterAccelerometerTrustedData_node1798064688056 = Join.apply(frame1=CustomerTrusted_node1798064657467, frame2=AccelerometerTrusted_node1798064654550, keys1=["email"], keys2=["user"], transformation_ctx="FilterAccelerometerTrustedData_node1798064688056")
 
 # Script generated for node Drop Accelerometer Fields
-SqlQuery512 = '''
+SqlQuery711 = '''
 select distinct customername, email, phone, birthday, serialnumber, registrationdate, lastupdatedate, sharewithresearchasofdate, sharewithpublicasofdate, sharewithfriendsasofdate from myDataSource;
 
 '''
-DropAccelerometerFields_node1798064703510 = sparkSqlQuery(glueContext, query = SqlQuery512, mapping = {"myDataSource":FilterAccelerometerTrustedData_node1798064688056}, transformation_ctx = "DropAccelerometerFields_node1798064703510")
+DropAccelerometerFields_node1798064703510 = sparkSqlQuery(glueContext, query = SqlQuery711, mapping = {"myDataSource":FilterAccelerometerTrustedData_node1798064688056}, transformation_ctx = "DropAccelerometerFields_node1798064703510")
 
 # Script generated for node Customer Curated
 EvaluateDataQuality().process_rows(frame=DropAccelerometerFields_node1798064703510, ruleset=DEFAULT_DATA_QUALITY_RULESET, publishing_options={"dataQualityEvaluationContext": "EvaluateDataQuality_node1798064264743", "enableDataQualityResultsPublishing": True}, additional_options={"dataQualityResultsPublishing.strategy": "BEST_EFFORT", "observations.scope": "ALL"})
